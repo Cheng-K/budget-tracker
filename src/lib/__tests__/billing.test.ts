@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { defaultBillingRange, resolveBillingRange } from "@/lib/billing";
+import {
+  defaultBillingRange,
+  resolveBillingRange,
+  dateKeyToLocalDate,
+  localDateToKey,
+} from "@/lib/billing";
 
 const NOW = new Date("2026-12-05T12:00:00Z");
 
@@ -51,5 +56,24 @@ describe("resolveBillingRange", () => {
   it("labels a single-day range once", () => {
     const r = resolveBillingRange("2026-12-05", "2026-12-05", NOW);
     expect(r.label).toBe("5 Dec 2026");
+  });
+});
+
+describe("date key <-> local date", () => {
+  it("parses a key into local midnight without shifting the calendar date", () => {
+    const date = dateKeyToLocalDate("2026-12-01");
+    expect(date.getFullYear()).toBe(2026);
+    expect(date.getMonth()).toBe(11);
+    expect(date.getDate()).toBe(1);
+    expect(date.getHours()).toBe(0);
+    expect(localDateToKey(date)).toBe("2026-12-01");
+  });
+
+  it("round-trips leap day", () => {
+    expect(localDateToKey(dateKeyToLocalDate("2024-02-29"))).toBe("2024-02-29");
+  });
+
+  it("pads single-digit months and days", () => {
+    expect(localDateToKey(new Date(2026, 0, 5))).toBe("2026-01-05");
   });
 });

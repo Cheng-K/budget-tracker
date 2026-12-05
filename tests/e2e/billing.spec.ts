@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { format } from "date-fns";
 import { login } from "./helpers";
 
 async function addTransaction(
@@ -29,6 +30,21 @@ async function flagCard(page: Page, name: string) {
   await expect(
     page.getByRole("button", { name: `Mark ${name} as not a credit card` })
   ).toBeVisible();
+}
+
+async function openRangePicker(page: Page) {
+  await page.getByRole("button", { name: /Statement period/ }).click();
+  await expect(
+    page.getByRole("button", { name: "Go to the Previous Month" })
+  ).toBeVisible();
+}
+
+function dayName(date: Date): RegExp {
+  return new RegExp(format(date, "PPPP").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+}
+
+async function pickDay(page: Page, date: Date) {
+  await page.getByRole("button", { name: dayName(date) }).click();
 }
 
 test.describe("billing", () => {
@@ -104,39 +120,40 @@ test.describe("billing", () => {
     });
 
     await page.goto("/reports/billing");
+    await openRangePicker(page);
 
     const now = new Date();
-    const prev = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
-    const from = prev.toISOString().slice(0, 10);
-    const to = new Date(
-      Date.UTC(prev.getUTCFullYear(), prev.getUTCMonth() + 1, 0)
-    )
-      .toISOString()
-      .slice(0, 10);
+    const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const first = new Date(prev.getFullYear(), prev.getMonth(), 1);
+    const last = new Date(prev.getFullYear(), prev.getMonth() + 1, 0);
 
-    await page.locator("#billing-from").fill(from);
-    await expect(page.locator("#billing-from")).toHaveValue(from);
-    await page.locator("#billing-to").fill(to);
-    await expect(page.locator("#billing-to")).toHaveValue(to);
+    await page.getByRole("button", { name: "Go to the Previous Month" }).click();
+    await pickDay(page, first);
+    await pickDay(page, last);
     await page.getByRole("button", { name: "Apply range" }).click();
 
-    await expect(page).toHaveURL(new RegExp(`from=${from}`));
+    const from = format(first, "yyyy-MM-dd");
+    const to = format(last, "yyyy-MM-dd");
+    await expect(page).toHaveURL(new RegExp(`from=${from}&to=${to}`));
     await expect(page.getByText("No card charges in this range.")).toBeVisible();
   });
 
-  test("rejects an end date before the start date", async ({ page }) => {
+  test("normalizes a backwards selection into a valid range", async ({ page }) => {
     await login(page, { currency: "USD" });
     await page.goto("/reports/billing");
+    await openRangePicker(page);
 
-    await page.locator("#billing-from").fill("2026-12-31");
-    await expect(page.locator("#billing-from")).toHaveValue("2026-12-31");
-    await page.locator("#billing-to").fill("2026-12-01");
-    await expect(page.locator("#billing-to")).toHaveValue("2026-12-01");
+    const now = new Date();
+    const later = new Date(now.getFullYear(), now.getMonth(), 20);
+    const earlier = new Date(now.getFullYear(), now.getMonth(), 10);
+
+    await pickDay(page, later);
+    await pickDay(page, earlier);
     await page.getByRole("button", { name: "Apply range" }).click();
 
-    await expect(
-      page.getByText("End date must be on or after start date.")
-    ).toBeVisible();
+    const from = format(earlier, "yyyy-MM-dd");
+    const to = format(later, "yyyy-MM-dd");
+    await expect(page).toHaveURL(new RegExp(`from=${from}&to=${to}`));
   });
 
   test("empty state points to settings when no cards are flagged", async ({
