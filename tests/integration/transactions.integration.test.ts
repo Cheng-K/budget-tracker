@@ -225,6 +225,25 @@ describe("listTransactions", () => {
     expect(page.items.map((i) => i.id)).toEqual([coffee.id]);
   });
 
+  it("filters by payment method", async () => {
+    const card = await prisma.paymentMethod.create({
+      data: { userId: t.user.id, name: "Filter Card", sortOrder: 9 },
+    });
+    const cashTx = await addTransaction(t, { note: "paid cash" });
+    const cardTx = await addTransaction(t, {
+      note: "paid card",
+      paymentMethodId: card.id,
+    });
+
+    const page = await listTransactions(
+      t.user.id,
+      transactionFilterSchema.parse({ paymentMethodId: card.id })
+    );
+
+    expect(page.items.map((i) => i.id)).toEqual([cardTx.id]);
+    expect(page.items.map((i) => i.id)).not.toContain(cashTx.id);
+  });
+
   it("cursor pagination walks all rows exactly once", async () => {
     const ids: string[] = [];
     for (let i = 0; i < 5; i++) {

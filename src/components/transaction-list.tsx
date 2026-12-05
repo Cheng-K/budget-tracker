@@ -51,9 +51,12 @@ export function TransactionList({
                     <span className="truncate text-sm font-medium">
                       {t.category.name}
                     </span>
-                    <span className="truncate text-xs text-neutral-500 dark:text-neutral-400 dark:text-neutral-500">
-                      {t.note || t.paymentMethod.name}
-                      {t.receipt ? " · 📎" : ""}
+                    <span className="flex min-w-0 items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
+                      {t.note && <span className="min-w-0 truncate">{t.note}</span>}
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-neutral-100 px-1.5 py-0.5 text-[11px] font-medium text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+                        {t.paymentMethod.name}
+                      </span>
+                      {t.receipt ? <span className="shrink-0">📎</span> : null}
                     </span>
                   </div>
                   <span

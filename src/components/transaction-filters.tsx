@@ -2,9 +2,17 @@
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useState } from "react";
-import type { Category } from "@prisma/client";
+import type { Category, PaymentMethod } from "@prisma/client";
 
-export function TransactionFilters({ categories }: { categories: Category[] }) {
+export function TransactionFilters({
+  categories,
+  paymentMethods,
+  selectedPaymentMethodId,
+}: {
+  categories: Category[];
+  paymentMethods: PaymentMethod[];
+  selectedPaymentMethodId?: string;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -20,8 +28,19 @@ export function TransactionFilters({ categories }: { categories: Category[] }) {
     router.push(`${pathname}?${params.toString()}`);
   }
 
-  const hasFilters = ["q", "type", "categoryId", "amountMin", "amountMax"].some(
-    (k) => searchParams.get(k)
+  const hasFilters = [
+    "q",
+    "type",
+    "categoryId",
+    "paymentMethodId",
+    "amountMin",
+    "amountMax",
+  ].some((k) => searchParams.get(k));
+
+  // Hidden methods stay selectable only while they're the current filter, so
+  // an old link never points at a missing option.
+  const methodOptions = paymentMethods.filter(
+    (p) => !p.isHidden || p.id === selectedPaymentMethodId
   );
 
   return (
@@ -101,6 +120,27 @@ export function TransactionFilters({ categories }: { categories: Category[] }) {
                 onChange={(e) => updateParam("amountMax", e.target.value)}
                 className="mt-1 block w-full rounded-lg border border-neutral-300 dark:border-neutral-700 px-3 py-2 text-sm"
               />
+            </div>
+            <div className="col-span-2">
+              <label
+                htmlFor="filter-paymentMethodId"
+                className="block text-xs font-medium text-neutral-500 dark:text-neutral-400"
+              >
+                Payment method
+              </label>
+              <select
+                id="filter-paymentMethodId"
+                defaultValue={selectedPaymentMethodId ?? ""}
+                onChange={(e) => updateParam("paymentMethodId", e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-neutral-300 dark:border-neutral-700 px-3 py-2 text-sm"
+              >
+                <option value="">All</option>
+                {methodOptions.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
           {hasFilters && (

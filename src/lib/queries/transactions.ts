@@ -34,6 +34,7 @@ export async function listTransactions(
 
   if (filter.type) where.type = filter.type;
   if (filter.categoryId) where.categoryId = filter.categoryId;
+  if (filter.paymentMethodId) where.paymentMethodId = filter.paymentMethodId;
 
   if (filter.dateFrom || filter.dateTo) {
     where.date = {};
