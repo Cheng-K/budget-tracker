@@ -43,6 +43,7 @@ export const transactionFilterSchema = z.object({
   q: z.string().optional(),
   type: transactionTypeSchema.optional(),
   categoryId: z.string().optional(),
+  paymentMethodId: z.string().optional(),
   dateFrom: z.string().optional(),
   dateTo: z.string().optional(),
   amountMin: z.string().optional(),

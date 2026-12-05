@@ -14,6 +14,7 @@ export async function GET(req: NextRequest) {
     q: sp.get("q") || undefined,
     type: sp.get("type") || undefined,
     categoryId: sp.get("categoryId") || undefined,
+    paymentMethodId: sp.get("paymentMethodId") || undefined,
     dateFrom: sp.get("dateFrom") || undefined,
     dateTo: sp.get("dateTo") || undefined,
     amountMin: sp.get("amountMin") || undefined,
@@ -24,6 +25,7 @@ export async function GET(req: NextRequest) {
   const where: Prisma.TransactionWhereInput = { userId: user.id };
   if (filter.type) where.type = filter.type;
   if (filter.categoryId) where.categoryId = filter.categoryId;
+  if (filter.paymentMethodId) where.paymentMethodId = filter.paymentMethodId;
   if (filter.dateFrom || filter.dateTo) {
     where.date = {};
     if (filter.dateFrom) where.date.gte = new Date(filter.dateFrom);

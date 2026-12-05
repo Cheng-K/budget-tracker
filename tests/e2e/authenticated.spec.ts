@@ -65,6 +65,45 @@ test.describe("authenticated golden path", () => {
     await expect(page.getByText("Budget progress")).toBeVisible();
   });
 
+  test("filters transactions by payment method", async ({ page }) => {
+    await login(page);
+
+    async function addTransaction(method: string, note: string) {
+      await page.getByRole("link", { name: "Add transaction" }).click();
+      await expect(page).toHaveURL(/\/transactions\/new/);
+      await page.locator("#amount-amount").click();
+      await page.keyboard.type("1250");
+      await page.locator("#categoryId").selectOption({ label: "Groceries" });
+      await page.locator("#paymentMethodId").selectOption({ label: method });
+      await page.locator("#note").fill(note);
+      await page.getByRole("button", { name: "Add transaction" }).click();
+      await expect(page).toHaveURL(/\/transactions$/);
+      await expect(page.getByText(note)).toBeVisible();
+    }
+
+    const cashNote = `cash ${Date.now()}`;
+    const cardNote = `card ${Date.now()}`;
+    await addTransaction("Cash", cashNote);
+    await addTransaction("Credit Card", cardNote);
+
+    await page.getByRole("button", { name: "Filters" }).click();
+    await page.getByLabel("Payment method").selectOption({ label: "Credit Card" });
+    await expect(page).toHaveURL(/paymentMethodId=/);
+
+    await expect(page.getByText(cardNote)).toBeVisible();
+    await expect(page.getByText(cashNote)).toBeHidden();
+    // The method shows on the row even though the row has a note.
+    await expect(
+      page.locator("li", { hasText: cardNote }).getByText("Credit Card")
+    ).toBeVisible();
+
+    // Export CSV keeps the filter.
+    const exportHref = await page
+      .getByRole("link", { name: "Export CSV" })
+      .getAttribute("href");
+    expect(exportHref).toContain("paymentMethodId=");
+  });
+
   test("sign out returns to login", async ({ page }) => {
     await login(page);
     await page.getByRole("button", { name: "Sign out" }).click();
