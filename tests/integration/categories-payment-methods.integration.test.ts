@@ -9,7 +9,10 @@ import {
   deletePaymentMethod,
   reorderPaymentMethods,
 } from "@/lib/queries/payment-methods";
-import { createPaymentMethodAction } from "@/lib/actions/payment-methods";
+import {
+  createPaymentMethodAction,
+  setPaymentMethodCreditCardAction,
+} from "@/lib/actions/payment-methods";
 import { seedUserDefaults } from "@/lib/seed-user";
 import {
   createTestUser,
@@ -131,6 +134,40 @@ describe("createPaymentMethodAction", () => {
       txFormData({ name: t.paymentMethod.name })
     );
     expect(result).toEqual({ error: "Name already used" });
+  });
+});
+
+describe("setPaymentMethodCreditCardAction", () => {
+  it("flags and unflags a payment method", async () => {
+    const card = await prisma.paymentMethod.create({
+      data: { userId: t.user.id, name: "Test Visa", isCreditCard: false },
+    });
+
+    await setPaymentMethodCreditCardAction(card.id, true);
+    expect(
+      (await prisma.paymentMethod.findUniqueOrThrow({ where: { id: card.id } }))
+        .isCreditCard
+    ).toBe(true);
+
+    await setPaymentMethodCreditCardAction(card.id, false);
+    expect(
+      (await prisma.paymentMethod.findUniqueOrThrow({ where: { id: card.id } }))
+        .isCreditCard
+    ).toBe(false);
+  });
+
+  it("does not touch another user's payment method", async () => {
+    const b = await createTestUser();
+    const card = await prisma.paymentMethod.create({
+      data: { userId: b.user.id, name: "Their Debit", isCreditCard: false },
+    });
+
+    await setPaymentMethodCreditCardAction(card.id, true);
+
+    expect(
+      (await prisma.paymentMethod.findUniqueOrThrow({ where: { id: card.id } }))
+        .isCreditCard
+    ).toBe(false);
   });
 });
 

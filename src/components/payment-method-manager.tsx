@@ -6,6 +6,7 @@ import {
   createPaymentMethodAction,
   renamePaymentMethodAction,
   setPaymentMethodHiddenAction,
+  setPaymentMethodCreditCardAction,
   reorderPaymentMethodsAction,
   deletePaymentMethodAction,
 } from "@/lib/actions/payment-methods";
@@ -32,6 +33,13 @@ export function PaymentMethodManager({ paymentMethods }: { paymentMethods: Payme
 
   function handleToggleHidden(id: string, isHidden: boolean) {
     startTransition(() => setPaymentMethodHiddenAction(id, isHidden));
+  }
+
+  function handleToggleCreditCard(id: string, isCreditCard: boolean) {
+    startTransition(async () => {
+      const result = await setPaymentMethodCreditCardAction(id, isCreditCard);
+      if (result?.error) setError(result.error);
+    });
   }
 
   function handleReorder(ids: string[]) {
@@ -71,6 +79,7 @@ export function PaymentMethodManager({ paymentMethods }: { paymentMethods: Payme
             isPending={isPending}
             onRename={handleRename}
             onToggleHidden={handleToggleHidden}
+            onToggleCreditCard={handleToggleCreditCard}
             onDelete={handleDelete}
           />
         )}
@@ -105,12 +114,14 @@ function PaymentMethodRow({
   isPending,
   onRename,
   onToggleHidden,
+  onToggleCreditCard,
   onDelete,
 }: {
   method: PaymentMethod;
   isPending: boolean;
   onRename: (id: string, name: string) => void;
   onToggleHidden: (id: string, isHidden: boolean) => void;
+  onToggleCreditCard: (id: string, isCreditCard: boolean) => void;
   onDelete: (id: string) => void;
 }) {
   return (
@@ -129,6 +140,24 @@ function PaymentMethodRow({
         }}
         className="min-w-0 flex-1 rounded-lg border border-transparent px-2 py-1.5 text-sm font-medium hover:border-neutral-200 dark:hover:border-neutral-800 focus:border-emerald-500 focus:outline-none"
       />
+      <button
+        onClick={() => onToggleCreditCard(method.id, !method.isCreditCard)}
+        disabled={isPending}
+        title={method.isCreditCard ? "Credit card" : "Not a credit card"}
+        aria-label={
+          method.isCreditCard
+            ? `Mark ${method.name} as not a credit card`
+            : `Mark ${method.name} as credit card`
+        }
+        aria-pressed={method.isCreditCard}
+        className={`rounded-lg p-1.5 transition ${
+          method.isCreditCard
+            ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400"
+            : "text-neutral-400 dark:text-neutral-500 hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
+        }`}
+      >
+        <CreditCardIcon />
+      </button>
       <button
         onClick={() => onToggleHidden(method.id, !method.isHidden)}
         disabled={isPending}
@@ -154,6 +183,15 @@ function EyeIcon() {
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
       <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+function CreditCardIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="2" y="5" width="20" height="14" rx="2" />
+      <path d="M2 10h20" />
     </svg>
   );
 }

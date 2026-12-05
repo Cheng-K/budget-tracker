@@ -47,11 +47,12 @@ export default async function SettingsPage() {
       </section>
 
       {/* Payment methods */}
-      <section>
+      <section id="payment-methods" className="scroll-mt-20">
         <h2 className="text-sm font-medium text-neutral-700 dark:text-neutral-300">Payment methods</h2>
         <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-          Rename, hide, delete, or drag to reorder payment methods. Methods with
-          transactions or recurring templates can be hidden but not deleted.
+          Rename, hide, delete, or drag to reorder payment methods. Flag a card
+          to include it in Billing. Methods with transactions or recurring
+          templates can be hidden but not deleted.
         </p>
         <PaymentMethodManager paymentMethods={paymentMethods} />
       </section>

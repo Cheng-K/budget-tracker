@@ -19,6 +19,7 @@ export async function seedUserDefaults(userId: string): Promise<void> {
       userId,
       name: m.name,
       sortOrder: m.sortOrder,
+      isCreditCard: m.isCreditCard,
     })),
     skipDuplicates: true,
   });

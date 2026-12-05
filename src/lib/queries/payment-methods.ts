@@ -40,6 +40,16 @@ export async function setPaymentMethodHidden(userId: string, id: string, isHidde
   return prisma.paymentMethod.update({ where: { id }, data: { isHidden } });
 }
 
+export async function setPaymentMethodCreditCard(
+  userId: string,
+  id: string,
+  isCreditCard: boolean
+) {
+  const existing = await prisma.paymentMethod.findFirst({ where: { id, userId } });
+  if (!existing) return null;
+  return prisma.paymentMethod.update({ where: { id }, data: { isCreditCard } });
+}
+
 export async function reorderPaymentMethods(userId: string, ids: string[]) {
   // Verify all belong to the user.
   const owned = await prisma.paymentMethod.findMany({

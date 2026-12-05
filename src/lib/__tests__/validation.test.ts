@@ -8,6 +8,7 @@ import {
   setBudgetSchema,
   createTemplateSchema,
   transactionFilterSchema,
+  billingRangeSchema,
 } from "@/lib/validation";
 
 describe("createTransactionSchema", () => {
@@ -151,8 +152,59 @@ describe("updatePaymentMethodSchema", () => {
     expect(result.success).toBe(true);
   });
 
+  it("accepts credit-card toggle", () => {
+    const result = updatePaymentMethodSchema.safeParse({
+      id: "pm1",
+      isCreditCard: true,
+    });
+    expect(result.success).toBe(true);
+    expect(result.data?.isCreditCard).toBe(true);
+  });
+
   it("rejects empty id", () => {
     const result = updatePaymentMethodSchema.safeParse({ id: "", name: "Cash" });
+    expect(result.success).toBe(false);
+  });
+});
+
+describe("billingRangeSchema", () => {
+  it("accepts a valid range", () => {
+    const result = billingRangeSchema.safeParse({
+      from: "2026-12-01",
+      to: "2026-12-31",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts a single-day range", () => {
+    const result = billingRangeSchema.safeParse({
+      from: "2026-12-05",
+      to: "2026-12-05",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects a reversed range", () => {
+    const result = billingRangeSchema.safeParse({
+      from: "2026-12-31",
+      to: "2026-12-01",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects invalid dates", () => {
+    const result = billingRangeSchema.safeParse({
+      from: "garbage",
+      to: "2026-12-31",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects overflow dates", () => {
+    const result = billingRangeSchema.safeParse({
+      from: "2026-02-31",
+      to: "2026-03-01",
+    });
     expect(result.success).toBe(false);
   });
 });

@@ -51,6 +51,16 @@ export const transactionFilterSchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
 
+export const billingRangeSchema = z
+  .object({
+    from: dateStringSchema,
+    to: dateStringSchema,
+  })
+  .refine((d) => d.from <= d.to, {
+    message: "End date must be on or after start date",
+    path: ["to"],
+  });
+
 export const createCategorySchema = z.object({
   name: z.string().min(1).max(50),
   kind: z.enum(["EXPENSE", "INCOME"]),
@@ -76,6 +86,7 @@ export const updatePaymentMethodSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1).max(50).optional(),
   isHidden: z.boolean().optional(),
+  isCreditCard: z.boolean().optional(),
 });
 
 export const reorderPaymentMethodsSchema = z.object({
