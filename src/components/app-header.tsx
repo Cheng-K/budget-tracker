@@ -86,6 +86,8 @@ function subScreen(pathname: string) {
     return { title: "Settings", parent: "/", heading: true };
   if (pathname === "/recurring")
     return { title: "Recurring", parent: "/", heading: true };
+  if (pathname === "/reports/billing")
+    return { title: "Billing", parent: "/reports", heading: true };
   return null;
 }
 

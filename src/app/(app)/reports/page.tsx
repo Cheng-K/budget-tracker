@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { requireUser } from "@/lib/require-user";
 import { getMonthlySummary, getTrendSeries } from "@/lib/queries/reports";
 import { getMonthRange } from "@/lib/month";
@@ -24,6 +25,24 @@ export default async function ReportsPage({
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-lg font-semibold tracking-tight">Reports</h1>
+
+      <Link
+        href="/reports/billing"
+        className="group flex items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white px-4 py-3 transition hover:bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-900 dark:hover:bg-neutral-800"
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400">
+            <CreditCardIcon />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-medium">Billing</p>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+              Consolidate credit card payments
+            </p>
+          </div>
+        </div>
+        <ChevronRightIcon />
+      </Link>
 
       <Suspense>
         <MonthSwitcher />
@@ -108,5 +127,43 @@ async function TrendSection({ userId }: { userId: string }) {
     <div className="mt-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:border-neutral-800 dark:bg-neutral-900 p-4">
       <TrendChart data={trend} />
     </div>
+  );
+}
+
+function CreditCardIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <rect x="2" y="5" width="20" height="14" rx="2" />
+      <path d="M2 10h20" />
+    </svg>
+  );
+}
+
+function ChevronRightIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="shrink-0 text-neutral-400 dark:text-neutral-500"
+      aria-hidden
+    >
+      <path d="m9 18 6-6-6-6" />
+    </svg>
   );
 }

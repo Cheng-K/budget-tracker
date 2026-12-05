@@ -19,6 +19,7 @@ export default async function globalSetup(config: FullConfig) {
     "/budgets",
     "/recurring",
     "/reports",
+    "/reports/billing",
     "/settings",
     "/login",
   ]) {

@@ -2,11 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/require-user";
-import { createPaymentMethodSchema } from "@/lib/validation";
+import { createPaymentMethodSchema, updatePaymentMethodSchema } from "@/lib/validation";
 import {
   createPaymentMethod,
   renamePaymentMethod,
   setPaymentMethodHidden,
+  setPaymentMethodCreditCard,
   reorderPaymentMethods,
   deletePaymentMethod,
 } from "@/lib/queries/payment-methods";
@@ -45,6 +46,24 @@ export async function setPaymentMethodHiddenAction(id: string, isHidden: boolean
   const user = await requireUser();
   await setPaymentMethodHidden(user.id, id, isHidden);
   revalidatePath("/settings");
+}
+
+export async function setPaymentMethodCreditCardAction(
+  id: string,
+  isCreditCard: boolean
+) {
+  const user = await requireUser();
+  const parsed = updatePaymentMethodSchema.safeParse({ id, isCreditCard });
+  if (!parsed.success) return { error: "Invalid input" };
+
+  await setPaymentMethodCreditCard(
+    user.id,
+    parsed.data.id,
+    parsed.data.isCreditCard ?? false
+  );
+  revalidatePath("/settings");
+  revalidatePath("/reports/billing");
+  revalidatePath("/reports");
 }
 
 export async function reorderPaymentMethodsAction(ids: string[]) {

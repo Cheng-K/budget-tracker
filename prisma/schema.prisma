@@ -35,6 +35,7 @@ model User {
   transactions       Transaction[]
   receipts           Receipt[]
   recurringTemplates RecurringTemplate[]
+  billingStatements  BillingStatement[]
 }
 
 model Account {
@@ -122,18 +123,37 @@ enum TransactionType {
 /// Per-user copy of a payment method. Seeded at signup, then fully editable.
 /// Hard-delete is only allowed when nothing references it; otherwise hide.
 model PaymentMethod {
-  id        String  @id @default(cuid())
-  userId    String
-  name      String
-  sortOrder Int     @default(0)
-  isHidden  Boolean @default(false)
+  id           String  @id @default(cuid())
+  userId       String
+  name         String
+  sortOrder    Int     @default(0)
+  isHidden     Boolean @default(false)
+  /// Only flagged cards appear on the Reports → Billing page.
+  isCreditCard Boolean @default(false)
 
   user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions       Transaction[]
   recurringTemplates RecurringTemplate[]
+  statements         BillingStatement[]
 
   @@unique([userId, name])
   @@index([userId, sortOrder])
+}
+
+/// Paid marker for one card + one exact statement window.
+model BillingStatement {
+  id              String   @id @default(cuid())
+  userId          String
+  paymentMethodId String
+  startDate       DateTime @db.Date
+  endDate         DateTime @db.Date
+  paidAt          DateTime @default(now())
+
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paymentMethod PaymentMethod @relation(fields: [paymentMethodId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, paymentMethodId, startDate, endDate])
+  @@index([userId, startDate, endDate])
 }
 
 model Transaction {
