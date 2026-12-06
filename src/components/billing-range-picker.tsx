@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { DayPicker, type DateRange } from "@daypicker/react";
 import "@daypicker/react/style.css";
 import { dateKeyToLocalDate, localDateToKey } from "@/lib/dates";
+import { SAVED_BILLING_RANGE_COOKIE } from "@/lib/billing-cookie";
 import {
   CalendarChevron,
   CalendarIcon,
@@ -81,6 +82,7 @@ export function BillingRangePicker({
     }
 
     setError(null);
+    document.cookie = `${SAVED_BILLING_RANGE_COOKIE}=${from}:${to}; path=/reports/billing; max-age=31536000; samesite=lax`;
     const params = new URLSearchParams(searchParams.toString());
     params.set("from", from);
     params.set("to", to);

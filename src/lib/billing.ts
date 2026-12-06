@@ -10,6 +10,17 @@ export interface BillingRange {
   label: string;
 }
 
+/** Cookie value is "YYYY-MM-DD:YYYY-MM-DD"; anything else is ignored. */
+export function parseSavedBillingRange(
+  value?: string | null
+): { from: string; to: string } | null {
+  const [from, to, extra] = value?.split(":") ?? [];
+  if (!from || !to || extra !== undefined) return null;
+
+  const parsed = billingRangeSchema.safeParse({ from, to });
+  return parsed.success ? parsed.data : null;
+}
+
 const DAY_MONTH = { day: "numeric", month: "short", timeZone: "UTC" } as const;
 const DAY_MONTH_YEAR = {
   day: "numeric",

@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   defaultBillingRange,
   resolveBillingRange,
+  parseSavedBillingRange,
   dateKeyToLocalDate,
   localDateToKey,
 } from "@/lib/billing";
@@ -56,6 +57,28 @@ describe("resolveBillingRange", () => {
   it("labels a single-day range once", () => {
     const r = resolveBillingRange("2026-12-05", "2026-12-05", NOW);
     expect(r.label).toBe("5 Dec 2026");
+  });
+});
+
+describe("parseSavedBillingRange", () => {
+  it("reads a stored range", () => {
+    expect(parseSavedBillingRange("2026-11-01:2026-11-30")).toEqual({
+      from: "2026-11-01",
+      to: "2026-11-30",
+    });
+  });
+
+  it("ignores missing, malformed and partial values", () => {
+    expect(parseSavedBillingRange(undefined)).toBeNull();
+    expect(parseSavedBillingRange("")).toBeNull();
+    expect(parseSavedBillingRange("nope")).toBeNull();
+    expect(parseSavedBillingRange("2026-11-01")).toBeNull();
+    expect(parseSavedBillingRange("2026-11-01:2026-11-30:extra")).toBeNull();
+  });
+
+  it("ignores reversed and impossible dates", () => {
+    expect(parseSavedBillingRange("2026-11-30:2026-11-01")).toBeNull();
+    expect(parseSavedBillingRange("2026-02-31:2026-03-01")).toBeNull();
   });
 });
 
