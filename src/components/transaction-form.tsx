@@ -7,6 +7,7 @@ import {
 } from "@/lib/actions/transactions";
 import { ReceiptUpload } from "@/components/receipt-upload";
 import { AmountInput } from "@/components/amount-input";
+import { DatePicker } from "@/components/date-picker";
 import type { Category, PaymentMethod } from "@prisma/client";
 import type { SerializedTransaction } from "@/lib/queries/transactions";
 
@@ -135,19 +136,7 @@ export function TransactionForm({
       </div>
 
       {/* Date */}
-      <div>
-        <label htmlFor="date" className="block text-sm font-medium text-neutral-700 dark:text-neutral-300">
-          Date
-        </label>
-        <input
-          id="date"
-          name="date"
-          type="date"
-          defaultValue={defaultDate}
-          required
-          className="mt-1 block w-full rounded-xl border border-neutral-300 dark:border-neutral-700 px-4 py-3 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-        />
-      </div>
+      <DatePicker id="date" name="date" label="Date" defaultValue={defaultDate} />
 
       {/* Note */}
       <div>
