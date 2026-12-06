@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { requireUser } from "@/lib/require-user";
 import { getBillingSummary } from "@/lib/queries/billing";
-import { resolveBillingRange } from "@/lib/billing";
+import { parseSavedBillingRange, resolveBillingRange } from "@/lib/billing";
+import { SAVED_BILLING_RANGE_COOKIE } from "@/lib/billing-cookie";
 import { BillingRangePicker } from "@/components/billing-range-picker";
 import { BillingTotals } from "@/components/billing-totals";
 import { BillingCardList } from "@/components/billing-card-list";
@@ -17,7 +19,15 @@ export default async function BillingPage({
   const single = (v: string | string[] | undefined) =>
     Array.isArray(v) ? v[0] : v;
 
-  const range = resolveBillingRange(single(sp.from), single(sp.to));
+  const saved = parseSavedBillingRange(
+    (await cookies()).get(SAVED_BILLING_RANGE_COOKIE)?.value
+  );
+  // Both params or neither: a lone param must not mix with the saved range.
+  const hasParams = Boolean(single(sp.from) || single(sp.to));
+  const range = resolveBillingRange(
+    hasParams ? single(sp.from) : saved?.from,
+    hasParams ? single(sp.to) : saved?.to
+  );
   const currency = user.currencyCode ?? "USD";
   const summaryPromise = getBillingSummary(user.id, range.from, range.to);
 

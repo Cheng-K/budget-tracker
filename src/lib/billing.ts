@@ -1,11 +1,24 @@
 import { billingRangeSchema } from "@/lib/validation";
 
+export { dateKeyToLocalDate, localDateToKey } from "@/lib/dates";
+
 export interface BillingRange {
   from: Date;
   to: Date;
   fromKey: string;
   toKey: string;
   label: string;
+}
+
+/** Cookie value is "YYYY-MM-DD:YYYY-MM-DD"; anything else is ignored. */
+export function parseSavedBillingRange(
+  value?: string | null
+): { from: string; to: string } | null {
+  const [from, to, extra] = value?.split(":") ?? [];
+  if (!from || !to || extra !== undefined) return null;
+
+  const parsed = billingRangeSchema.safeParse({ from, to });
+  return parsed.success ? parsed.data : null;
 }
 
 const DAY_MONTH = { day: "numeric", month: "short", timeZone: "UTC" } as const;
@@ -58,20 +71,3 @@ export function resolveBillingRange(
   );
 }
 
-/**
- * Parse a "YYYY-MM-DD" key into a local Date at midnight. The calendar UI
- * works in local calendar dates, so formatting back with local getters avoids
- * the UTC shift that `new Date("YYYY-MM-DD")` gets in non-UTC timezones.
- */
-export function dateKeyToLocalDate(key: string): Date {
-  const [year, month, day] = key.split("-").map(Number);
-  return new Date(year, month - 1, day);
-}
-
-/** Format a local Date as a "YYYY-MM-DD" key. */
-export function localDateToKey(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}

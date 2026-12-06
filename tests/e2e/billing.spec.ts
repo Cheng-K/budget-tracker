@@ -47,6 +47,24 @@ async function pickDay(page: Page, date: Date) {
   await page.getByRole("button", { name: dayName(date) }).click();
 }
 
+/** Applies the full previous calendar month through the range picker. */
+async function applyPreviousMonthRange(page: Page) {
+  await openRangePicker(page);
+  const now = new Date();
+  const first = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const last = new Date(now.getFullYear(), now.getMonth(), 0);
+
+  await page.getByRole("button", { name: "Go to the Previous Month" }).click();
+  await pickDay(page, first);
+  await pickDay(page, last);
+  await page.getByRole("button", { name: "Apply range" }).click();
+
+  await expect(page).toHaveURL(
+    new RegExp(`from=${format(first, "yyyy-MM-dd")}&to=${format(last, "yyyy-MM-dd")}`)
+  );
+  return { first, last };
+}
+
 test.describe("billing", () => {
   test("consolidates a flagged card and persists paid state", async ({ page }) => {
     await login(page, { currency: "USD" });
@@ -154,6 +172,52 @@ test.describe("billing", () => {
     const from = format(earlier, "yyyy-MM-dd");
     const to = format(later, "yyyy-MM-dd");
     await expect(page).toHaveURL(new RegExp(`from=${from}&to=${to}`));
+  });
+
+  test("remembers the last applied range across visits", async ({ page }) => {
+    await login(page, { currency: "USD" });
+    await flagCard(page, "Debit Card");
+
+    await page.goto("/");
+    await addTransaction(page, {
+      type: "Expense",
+      category: "Groceries",
+      digits: "4250",
+      paymentMethod: "Debit Card",
+    });
+
+    await page.goto("/reports/billing");
+    const { first, last } = await applyPreviousMonthRange(page);
+
+    await page.goto("/reports/billing");
+    await expect(
+      page.getByRole("button", { name: /Statement period/ })
+    ).toContainText(`${format(first, "d MMM")} – ${format(last, "d MMM yyyy")}`);
+    await expect(page.getByText("No card charges in this range.")).toBeVisible();
+  });
+
+  test("explicit URL params win over the saved range", async ({ page }) => {
+    await login(page, { currency: "USD" });
+    await flagCard(page, "Debit Card");
+
+    await page.goto("/");
+    await addTransaction(page, {
+      type: "Expense",
+      category: "Groceries",
+      digits: "4250",
+      paymentMethod: "Debit Card",
+    });
+
+    await page.goto("/reports/billing");
+    await applyPreviousMonthRange(page);
+
+    const now = new Date();
+    const from = format(new Date(now.getFullYear(), now.getMonth(), 1), "yyyy-MM-dd");
+    const to = format(new Date(now.getFullYear(), now.getMonth() + 1, 0), "yyyy-MM-dd");
+    await page.goto(`/reports/billing?from=${from}&to=${to}`);
+
+    await expect(page.getByText("$42.50").first()).toBeVisible();
+    await expect(page.getByText("No card charges in this range.")).toBeHidden();
   });
 
   test("empty state points to settings when no cards are flagged", async ({
