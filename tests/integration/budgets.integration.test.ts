@@ -4,7 +4,13 @@ import {
   clearBudgetAction,
   copyLastMonthBudgetsAction,
 } from "@/lib/actions/budgets";
-import { getBudgets, getBudgetSummary, setBudget } from "@/lib/queries/budgets";
+import {
+  getBudgets,
+  getBudgetSummary,
+  getUnbudgetedSpending,
+  setBudget,
+} from "@/lib/queries/budgets";
+import { prisma } from "@/lib/db";
 import {
   createTestUser,
   cleanupTestUsers,
@@ -159,5 +165,89 @@ describe("getBudgetSummary", () => {
 
     const [summary] = await getBudgetSummary(t.user.id, NOV);
     expect(summary.spentAmount).toBe("10");
+  });
+});
+
+async function anotherExpenseCategory() {
+  return prisma.category.findFirstOrThrow({
+    where: { userId: t.user.id, kind: "EXPENSE", id: { not: t.category.id } },
+  });
+}
+
+describe("getUnbudgetedSpending", () => {
+  it("returns unbudgeted expense categories with spend, excluding budgeted and zero-spend ones", async () => {
+    const other = await anotherExpenseCategory();
+    await setBudget(t.user.id, t.category.id, NOV, "100.00");
+    await addTransaction(t, { categoryId: t.category.id, amount: "40.00" });
+    await addTransaction(t, { categoryId: other.id, amount: "12.50" });
+
+    const rows = await getUnbudgetedSpending(t.user.id, NOV);
+    expect(rows).toEqual([
+      { categoryId: other.id, categoryName: other.name, spentAmount: "12.5" },
+    ]);
+  });
+
+  it("sorts categories by spend descending", async () => {
+    const categories = await prisma.category.findMany({
+      where: { userId: t.user.id, kind: "EXPENSE" },
+      orderBy: { sortOrder: "asc" },
+      take: 3,
+    });
+    await addTransaction(t, { categoryId: categories[0].id, amount: "10.00" });
+    await addTransaction(t, { categoryId: categories[1].id, amount: "30.00" });
+    await addTransaction(t, { categoryId: categories[2].id, amount: "20.00" });
+
+    const rows = await getUnbudgetedSpending(t.user.id, NOV);
+    expect(rows.map((r) => r.categoryName)).toEqual([
+      categories[1].name,
+      categories[2].name,
+      categories[0].name,
+    ]);
+  });
+
+  it("excludes income categories and income transactions", async () => {
+    const other = await anotherExpenseCategory();
+    await addTransaction(t, {
+      type: "INCOME",
+      categoryId: t.incomeCategory.id,
+      amount: "500.00",
+    });
+    await addTransaction(t, { categoryId: other.id, amount: "25.00" });
+
+    const rows = await getUnbudgetedSpending(t.user.id, NOV);
+    expect(rows.map((r) => r.categoryId)).toEqual([other.id]);
+  });
+
+  it("excludes hidden categories", async () => {
+    const other = await anotherExpenseCategory();
+    await addTransaction(t, { categoryId: other.id, amount: "25.00" });
+    await prisma.category.update({
+      where: { id: other.id },
+      data: { isHidden: true },
+    });
+
+    expect(await getUnbudgetedSpending(t.user.id, NOV)).toEqual([]);
+  });
+
+  it("counts only transactions inside the month", async () => {
+    await addTransaction(t, {
+      amount: "10.00",
+      date: new Date("2026-11-30T00:00:00Z"),
+    });
+    await addTransaction(t, {
+      amount: "99.00",
+      date: new Date("2026-12-01T00:00:00Z"),
+    });
+
+    const rows = await getUnbudgetedSpending(t.user.id, NOV);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].spentAmount).toBe("10");
+  });
+
+  it("only returns categories for the given user", async () => {
+    const otherUser = await createTestUser();
+    await addTransaction(otherUser, { amount: "50.00" });
+
+    expect(await getUnbudgetedSpending(t.user.id, NOV)).toEqual([]);
   });
 });

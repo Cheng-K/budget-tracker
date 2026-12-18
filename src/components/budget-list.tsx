@@ -18,6 +18,12 @@ interface BudgetSummaryItem {
   isNear: boolean;
 }
 
+interface UnbudgetedSpendingItem {
+  categoryId: string;
+  categoryName: string;
+  spentAmount: string;
+}
+
 type ModalState =
   | { kind: "none" }
   | { kind: "set"; categoryId: string; categoryName: string }
@@ -27,11 +33,13 @@ type ModalState =
 export function BudgetList({
   summary,
   unbudgeted,
+  unbudgetedSpending,
   month,
   currency,
 }: {
   summary: BudgetSummaryItem[];
   unbudgeted: Category[];
+  unbudgetedSpending: UnbudgetedSpendingItem[];
   month: string;
   currency: string;
 }) {
@@ -70,13 +78,13 @@ export function BudgetList({
         </p>
       )}
 
-      {summary.length === 0 && unbudgeted.length === 0 ? (
+      {summary.length === 0 && unbudgeted.length === 0 && unbudgetedSpending.length === 0 ? (
         <div className="rounded-xl border border-dashed border-neutral-300 bg-white p-8 text-center dark:border-neutral-700 dark:bg-neutral-900">
           <p className="text-sm text-neutral-500 dark:text-neutral-400">No budget categories yet.</p>
         </div>
       ) : (
         <>
-          {summary.length > 0 && (
+          {(summary.length > 0 || unbudgetedSpending.length > 0) && (
             <div className="flex flex-col gap-3">
               {summary.map((item) => (
                 <BudgetRow
@@ -95,6 +103,21 @@ export function BudgetList({
                   onRemove={() =>
                     setModal({
                       kind: "remove",
+                      categoryId: item.categoryId,
+                      categoryName: item.categoryName,
+                    })
+                  }
+                />
+              ))}
+              {unbudgetedSpending.map((item) => (
+                <UnbudgetedRow
+                  key={item.categoryId}
+                  item={item}
+                  currency={currency}
+                  isPending={isPending}
+                  onSetBudget={() =>
+                    setModal({
+                      kind: "set",
                       categoryId: item.categoryId,
                       categoryName: item.categoryName,
                     })
@@ -154,6 +177,39 @@ export function BudgetList({
           if (modal.kind === "remove") handleClearBudget(modal.categoryId);
         }}
       />
+    </div>
+  );
+}
+
+function UnbudgetedRow({
+  item,
+  currency,
+  isPending,
+  onSetBudget,
+}: {
+  item: UnbudgetedSpendingItem;
+  currency: string;
+  isPending: boolean;
+  onSetBudget: () => void;
+}) {
+  return (
+    <div className="rounded-xl border border-dashed border-neutral-200 bg-neutral-50/60 p-4 dark:border-neutral-800 dark:bg-neutral-900/40">
+      <div className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
+        {item.categoryName}
+      </div>
+      <div className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
+        {formatMoney(item.spentAmount, currency)} spent
+      </div>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <span className="text-xs text-neutral-500 dark:text-neutral-400">No budget</span>
+        <button
+          onClick={onSetBudget}
+          disabled={isPending}
+          className="text-xs font-medium text-emerald-600 hover:underline dark:text-emerald-400"
+        >
+          Set budget
+        </button>
+      </div>
     </div>
   );
 }
