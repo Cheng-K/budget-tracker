@@ -223,6 +223,30 @@ test.describe("budgets and export", () => {
     await expect(page.getByText(/Over by \$10\.00/)).toBeVisible();
   });
 
+  test("unbudgeted spending shows a muted row and can become a budget", async ({ page }) => {
+    await login(page);
+    await createTransactionViaUI(page, {
+      amountDigits: "1250", // 12.50
+      category: "Groceries",
+      note: `unbudgeted spend ${Date.now()}`,
+    });
+
+    await page.goto("/budgets");
+    await expect(page.getByText("No budget")).toBeVisible();
+    await expect(page.getByText("$12.50 spent")).toBeVisible();
+    await expect(page.getByRole("button", { name: "+ Groceries" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "+ Food & Dining" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Set budget" }).click();
+    await expect(page.getByText("Monthly budget for")).toBeVisible();
+    await page.locator("#amount-budget-limit").click();
+    await page.keyboard.type("5000"); // 50.00
+    await page.getByRole("dialog").getByRole("button", { name: "Set budget" }).click();
+
+    await expect(page.getByText("25% used")).toBeVisible();
+    await expect(page.getByText("No budget")).toBeHidden();
+  });
+
   test("CSV export contains the transaction with RFC-4180 escaping", async ({ page }) => {
     await login(page);
     const marker = `csv "test", ${Date.now()}`;

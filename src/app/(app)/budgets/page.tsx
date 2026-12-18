@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { requireUser } from "@/lib/require-user";
-import { getBudgetSummary } from "@/lib/queries/budgets";
+import { getBudgetSummary, getUnbudgetedSpending } from "@/lib/queries/budgets";
 import { listCategories } from "@/lib/queries/categories";
 import { getMonthRange } from "@/lib/month";
 import { MonthSwitcher } from "@/components/month-switcher";
@@ -21,6 +21,7 @@ export default async function BudgetsPage({
   const dataPromise = Promise.all([
     getBudgetSummary(user.id, monthDate),
     listCategories(user.id),
+    getUnbudgetedSpending(user.id, monthDate),
   ]);
 
   return (
@@ -50,22 +51,28 @@ async function BudgetSection({
   month,
   currency,
 }: {
-  data: Promise<[Awaited<ReturnType<typeof getBudgetSummary>>, Awaited<ReturnType<typeof listCategories>>]>;
+  data: Promise<[
+    Awaited<ReturnType<typeof getBudgetSummary>>,
+    Awaited<ReturnType<typeof listCategories>>,
+    Awaited<ReturnType<typeof getUnbudgetedSpending>>,
+  ]>;
   month: string;
   currency: string;
 }) {
-  const [summary, categories] = await data;
+  const [summary, categories, unbudgetedSpending] = await data;
 
   // Categories with an expense kind that don't have budgets yet.
   const budgetedIds = new Set(summary.map((s) => s.categoryId));
+  const spentIds = new Set(unbudgetedSpending.map((u) => u.categoryId));
   const unbudgeted = categories.filter(
-    (c) => c.kind === "EXPENSE" && !budgetedIds.has(c.id)
+    (c) => c.kind === "EXPENSE" && !budgetedIds.has(c.id) && !spentIds.has(c.id)
   );
 
   return (
     <BudgetList
       summary={summary}
       unbudgeted={unbudgeted}
+      unbudgetedSpending={unbudgetedSpending}
       month={month}
       currency={currency}
     />
